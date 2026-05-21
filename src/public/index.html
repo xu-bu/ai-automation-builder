@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wati AI Flow Studio | Intelligent Messaging Journey Orchestrator</title>
+  <!-- Modern Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <!-- Dynamic Atmospheric Glow Background -->
+  <div class="glow-bg">
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+    <div class="glow-orb orb-3"></div>
+  </div>
+
+  <div class="app-container">
+    <!-- Top Premium Navigation Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+        <div class="brand-text">
+          <h1>Wati AI Flow Studio</h1>
+          <span>Intelligent Automation Engine</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="status-indicator" id="llm-status">
+          <span class="status-dot pulsing"></span>
+          <span id="llm-status-text">LLM Fallback Mode</span>
+        </div>
+        <button class="btn btn-glass" id="btn-api-key" onclick="toggleApiKeyModal()">
+          <i class="fa-solid fa-key"></i> Gemini API Key
+        </button>
+        <button class="btn btn-primary" onclick="createNewWorkflowModal()">
+          <i class="fa-solid fa-plus"></i> New Flow
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Layout -->
+    <main class="app-workspace">
+      <!-- LEFT PANEL: Workflows List -->
+      <aside class="panel panel-left workflows-panel">
+        <div class="panel-header">
+          <h2><i class="fa-solid fa-diagram-project"></i> Saved Journeys</h2>
+        </div>
+        <div class="workflows-list" id="workflows-list">
+          <!-- Dynamically populated -->
+          <div class="loading-state"><i class="fa-solid fa-spinner fa-spin"></i> Fetching workflows...</div>
+        </div>
+        <div class="panel-footer-info">
+          <p><i class="fa-solid fa-info-circle"></i> Click to load a messaging flow into the canvas grid.</p>
+        </div>
+      </aside>
+
+      <!-- CENTER PANEL: Visual Canvas Builder & AI Command Bar -->
+      <section class="panel panel-center canvas-panel">
+        <!-- AI Prompt Command Input Bar -->
+        <div class="ai-prompt-bar">
+          <div class="ai-input-wrapper">
+            <i class="fa-solid fa-wand-magic-sparkles ai-sparkle-icon"></i>
+            <input type="text" id="ai-prompt-input" placeholder="Type a prompt to build a flow: e.g., 'A lead generation form asking for email and tagging VIP customer'..." />
+            <button class="btn btn-sparkle" id="btn-ai-generate" onclick="generateWorkflowWithAI()">
+              <i class="fa-solid fa-bolt"></i> Generate Flow
+            </button>
+          </div>
+        </div>
+
+        <!-- Canvas Node Grid -->
+        <div class="canvas-viewport" id="canvas-viewport">
+          <div class="canvas-grid-bg"></div>
+          <div class="canvas-nodes" id="canvas-nodes">
+            <!-- Dynamically populated node blocks -->
+            <div class="empty-canvas-state">
+              <i class="fa-solid fa-cubes"></i>
+              <h3>Empty Workspace</h3>
+              <p>Select an automation flow from the list or prompt the AI Sparkle compiler to design one for you instantly!</p>
+            </div>
+          </div>
+          <!-- Canvas Connection SVG paths -->
+          <svg class="canvas-connections" id="canvas-connections"></svg>
+        </div>
+
+        <!-- Node property editor (click a node on canvas) -->
+        <div id="node-editor-panel" class="node-editor-panel" style="display: none;">
+          <div class="node-editor-header">
+            <h3 id="node-editor-title"><i class="fa-solid fa-pen-to-square"></i> Edit Node</h3>
+            <button type="button" class="modal-close-btn" onclick="closeNodeEditor()" aria-label="Close">&times;</button>
+          </div>
+          <p class="node-editor-hint" id="node-editor-hint">Click a node on the canvas to edit its configuration.</p>
+          <div id="node-editor-fields" class="node-editor-fields"></div>
+          <div class="node-editor-footer">
+            <button type="button" class="btn btn-glass" onclick="closeNodeEditor()">Cancel</button>
+            <button type="button" class="btn btn-primary" id="btn-save-node" onclick="saveNodeEditor()">
+              <i class="fa-solid fa-floppy-disk"></i> Save Changes
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Flow Meta Details -->
+        <div class="flow-meta-bar" id="flow-meta-bar" style="display: none;">
+          <div>
+            <h3 id="flow-title">Flow Title</h3>
+            <p id="flow-desc">Flow Description</p>
+          </div>
+          <div class="flow-meta-actions">
+            <span class="badge" id="flow-active-badge">Active</span>
+            <button class="btn btn-glass-danger" id="btn-delete-flow" onclick="deleteCurrentWorkflow()">
+              <i class="fa-solid fa-trash-can"></i> Delete
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: WhatsApp Simulator & Real-time Trace Debugger -->
+      <aside class="panel panel-right simulator-panel">
+        <div class="panel-header tab-header">
+          <button class="tab-btn active" onclick="switchSimulatorTab('chat')">
+            <i class="fa-solid fa-mobile-screen-button"></i> Chat Simulator
+          </button>
+          <button class="tab-btn" onclick="switchSimulatorTab('logs')">
+            <i class="fa-solid fa-terminal"></i> Trace Logs
+          </button>
+        </div>
+
+        <!-- Simulator Tab Content: WhatsApp Client -->
+        <div class="tab-content" id="tab-chat">
+          <div class="whatsapp-container">
+            <div class="wa-header">
+              <div class="wa-avatar">
+                <i class="fa-brands fa-whatsapp"></i>
+              </div>
+              <div class="wa-contact-info">
+                <input type="text" id="sim-contact-name" value="Carroll" placeholder="Contact Name" onchange="updateSimContact()" />
+                <span id="sim-contact-number">+1234567890</span>
+              </div>
+              <div class="wa-header-icons">
+                <i class="fa-solid fa-phone"></i>
+                <i class="fa-solid fa-video"></i>
+              </div>
+            </div>
+            <div class="wa-chat-window" id="wa-chat-window">
+              <div class="system-bubble">
+                <span>Today</span>
+              </div>
+              <div class="system-bubble">
+                <span>Start chatting to trigger the Wati automated webhook journey!</span>
+              </div>
+              <!-- Message bubbles populated here -->
+            </div>
+            <div class="wa-input-bar">
+              <input type="text" id="wa-message-input" placeholder="Type a WhatsApp message..." onkeydown="handleMessageKeydown(event)" />
+              <button class="btn-wa-send" onclick="sendSimulatorChatMessage()">
+                <i class="fa-solid fa-paper-plane"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Contact Inspector Overlay -->
+          <div class="contact-inspector">
+            <h4><i class="fa-solid fa-user-gear"></i> Simulated User Profile</h4>
+            <div class="inspector-tags">
+              <span class="inspector-label">Active Tags:</span>
+              <div id="inspector-tags-list">
+                <span class="tag-badge empty">None</span>
+              </div>
+            </div>
+            <div class="inspector-vars">
+              <span class="inspector-label">State Variables:</span>
+              <div id="inspector-vars-list">
+                <div class="empty-vars-text">Send message to populate state scope.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulator Tab Content: System Trace Logs -->
+        <div class="tab-content hidden" id="tab-logs">
+          <div class="execution-logs-container">
+            <div class="logs-header-actions">
+              <h4><i class="fa-solid fa-bug"></i> Live Run Logs</h4>
+              <button class="btn btn-small-glass" onclick="clearTraceLogs()"><i class="fa-solid fa-eraser"></i> Clear</button>
+            </div>
+            <div class="logs-console" id="logs-console">
+              <!-- Logs items populated here -->
+              <div class="console-empty">Console inactive. Send simulator message to trace node logs.</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- API KEY INPUT DIALOG MODAL -->
+  <div class="modal-overlay" id="api-key-modal" style="display: none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-key"></i> Add Gemini API Key</h3>
+        <button class="modal-close-btn" onclick="toggleApiKeyModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>If you have a personal Google AI Studio Gemini API Key, input it here. The Studio will automatically connect and construct custom WhatsApp flows using Gemini AI!</p>
+        <div class="input-group">
+          <label for="gemini-key-input">Gemini API Key</label>
+          <input type="password" id="gemini-key-input" placeholder="AIzaSy..." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-glass" onclick="toggleApiKeyModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveApiKey()">Save Connection</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE WORKFLOW MODAL -->
+  <div class="modal-overlay" id="create-flow-modal" style="display: none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-circle-plus"></i> Create New Automation</h3>
+        <button class="modal-close-btn" onclick="toggleCreateFlowModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="input-group">
+          <label for="new-flow-name">Workflow Name</label>
+          <input type="text" id="new-flow-name" placeholder="E.g., VIP Welcome & Routing" />
+        </div>
+        <div class="input-group">
+          <label for="new-flow-desc">Description</label>
+          <input type="text" id="new-flow-desc" placeholder="Brief summary of triggers and steps" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-glass" onclick="toggleCreateFlowModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="createNewWorkflowSubmit()">Create Empty Flow</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification System -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Load Scripts -->
+  <script src="js/app.js"></script>
+  <script src="js/simulator.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+# 🔮 Wati Flow Studio Project Rules
+
+Whenever you assist with this project, you must automatically adhere to these system directives. 
+
+---
+
+## 📖 1. Core Mandate: Read the AI Map
+* **Before editing code or proposing changes**, you must read the **[`ai-map.md`](file:///home/carroll/code/ai-automation-builder/ai-map.md)** file in the root directory. 
+* It contains the definitive semantic map of file responsibilities, type systems, execution schemas, and rest api contracts. Do not guess file locations or variables; refer to `ai-map.md` first.
+
+---
+
+## 🧱 2. Architectural Guidelines
+
+* **Singleton Services**: 
+  - `Database` (`src/db/database.ts`), `WatiService` (`src/services/wati.ts`), and `AIService` (`src/services/ai.ts`) are **Singletons**. 
+  - Always instantiate them via `[Class].getInstance()`. Never invoke `new [Class]()` directly outside their static constructors.
+
+* **Deterministic Fallback Integrity**: 
+  - The project is engineered to work 100% out-of-the-box in offline mode. If no `GEMINI_API_KEY` is present, `AIService` falls back to the deterministic local keyword compiler and chat evaluator. 
+  - **Do not break this fallback mechanism** or force active API key checks that block dashboard execution.
+
+* **Strict Variable Typing**: 
+  - Workflow steps must strictly match schemas defined in `src/models/types.ts`.
+  - Condition evaluator `evaluateCondition` in `src/services/executor.ts` uses zero-dependency logical operations (`contains`, `equals`, `includes`, `or`, `and`) case-insensitively. Do not introduce unsafe `eval()` evaluations.
+
+---
+
+## 🎨 3. Design System & Frontend Rules
+
+* **Atmospheric HSL Styling**: 
+  - Keep styling consistent with HSL parameters defined in `src/public/css/style.css` (e.g. `--color-primary`, `--bg-panel`, `--border-glass`). 
+  - Ensure all layout containers retain their visual glassmorphic parameters (`backdrop-filter: blur(16px)`).
+  
+* **SVG Bezier Path Curves**: 
+  - Visual connections between node cards are rendered using calculated SVG bezier curves in `src/public/js/app.js`. 
+  - Ensure any new action type card has its custom header coloring (`node-[type]`) and connector dots appropriately configured.
+
+---
+
+## 🧪 4. Testing Rules
+
+* Keep automated tests in `src/tests/executor.test.ts` fully green and correct.
+* Whenever a new core node type or variable operation is introduced, add corresponding assertions to the test file.

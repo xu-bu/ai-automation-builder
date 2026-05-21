@@ -1,0 +1,2380 @@
+{
+  "workflows": [
+    {
+      "id": "wf-ai-customer-support",
+      "name": "AI Smart Support Assistant",
+      "description": "Automatically greets the customer, uses AI to answer questions, handles support queries, and routes leads.",
+      "isActive": true,
+      "createdAt": "2026-05-21T05:50:28.349Z",
+      "updatedAt": "2026-05-21T05:50:28.349Z",
+      "trigger": {
+        "id": "trigger-1",
+        "type": "wati_message_received",
+        "config": {
+          "matchType": "any",
+          "value": ""
+        }
+      },
+      "steps": [
+        {
+          "id": "step-1-greet",
+          "name": "Check If Hello",
+          "type": "condition_branch",
+          "config": {
+            "condition": "{{lastMessageText}} contains 'hello' or {{lastMessageText}} contains 'hi' or {{lastMessageText}} contains 'start'",
+            "nextNodeTrue": "step-2-welcome",
+            "nextNodeFalse": "step-3-ai-agent"
+          },
+          "nextNodeId": null
+        },
+        {
+          "id": "step-2-welcome",
+          "name": "Welcome Message",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "Hello there! 👋 Welcome to our AI Smart Support. How can I help you today? Ask me anything about our pricing, features, or support hours!"
+          },
+          "nextNodeId": null
+        },
+        {
+          "id": "step-3-ai-agent",
+          "name": "Gemini AI Agent Responder",
+          "type": "ai_agent",
+          "config": {
+            "systemInstruction": "You are a professional, helpful assistant for TechCorp. TechCorp sells an API automation builder. Core facts: 1. Core product: AI automation builder. 2. Pricing: $29/mo Starter, $79/mo Pro. 3. Support hours: 9 AM - 6 PM EST. Keep replies warm, concise, and under 3 sentences.",
+            "promptTemplate": "Inbound message: {{lastMessageText}}",
+            "variableToSave": "aiResponse"
+          },
+          "nextNodeId": "step-4-send-ai-reply"
+        },
+        {
+          "id": "step-4-send-ai-reply",
+          "name": "Send AI Answer",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "{{variables.aiResponse}}"
+          },
+          "nextNodeId": "step-5-check-lead"
+        },
+        {
+          "id": "step-5-check-lead",
+          "name": "Check If Lead Mentioned",
+          "type": "condition_branch",
+          "config": {
+            "condition": "{{lastMessageText}} contains 'buy' or {{lastMessageText}} contains 'pricing' or {{lastMessageText}} contains 'sales' or {{lastMessageText}} contains 'cost'",
+            "nextNodeTrue": "step-6-tag-lead",
+            "nextNodeFalse": "step-7-noop"
+          },
+          "nextNodeId": null
+        },
+        {
+          "id": "step-6-tag-lead",
+          "name": "Tag Contact as Lead",
+          "type": "add_tag",
+          "config": {
+            "tagName": "Hot Lead"
+          },
+          "nextNodeId": "step-6-notify-http"
+        },
+        {
+          "id": "step-6-notify-http",
+          "name": "Notify Sales Team Webhook",
+          "type": "http_request",
+          "config": {
+            "url": "https://httpbin.org/post",
+            "method": "POST",
+            "bodyExpression": "{\"event\": \"lead_detected\", \"contact\": \"{{contactId}}\", \"message\": \"{{lastMessageText}}\"}"
+          },
+          "nextNodeId": null
+        },
+        {
+          "id": "step-7-noop",
+          "name": "Complete Automation",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "💡 Need anything else? Just ask!"
+          },
+          "nextNodeId": null
+        }
+      ]
+    },
+    {
+      "id": "wf-lead-generation",
+      "name": "WhatsApp Lead Gen Form",
+      "description": "Triggers when user asks for quote. Extracts email and captures tags.",
+      "isActive": true,
+      "createdAt": "2026-05-21T05:50:28.349Z",
+      "updatedAt": "2026-05-21T05:50:28.349Z",
+      "trigger": {
+        "id": "trigger-2",
+        "type": "wati_message_received",
+        "config": {
+          "matchType": "contains",
+          "value": "quote"
+        }
+      },
+      "steps": [
+        {
+          "id": "lead-step-1",
+          "name": "Ask for Email",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "Great! I can help you get a custom quote. 📝 Please reply with your email address to get started!"
+          },
+          "nextNodeId": "lead-step-2"
+        },
+        {
+          "id": "lead-step-2",
+          "name": "Update Stage Variable",
+          "type": "update_variable",
+          "config": {
+            "variableName": "quote_stage",
+            "valueExpression": "awaiting_email"
+          },
+          "nextNodeId": null
+        }
+      ]
+    },
+    {
+      "name": "AI Generated: Lead Capture System",
+      "description": "Automated sales qualification assistant that greets the user, extracts their email address via regex, tags them as a Lead, and triggers a webhook.",
+      "isActive": true,
+      "trigger": {
+        "id": "trg-lead",
+        "type": "wati_message_received",
+        "config": {
+          "matchType": "any",
+          "value": ""
+        }
+      },
+      "steps": [
+        {
+          "id": "l-step-1",
+          "name": "Ask for Demo Interest",
+          "type": "send_message",
+          "config": {
+            "messageType": "interactive",
+            "text": "Hello! Thanks for reaching out. 🚀 Are you looking to book a demo or request pricing details today?",
+            "buttons": [
+              {
+                "id": "btn-demo",
+                "text": "Book Demo"
+              },
+              {
+                "id": "btn-pricing",
+                "text": "Request Pricing"
+              }
+            ]
+          },
+          "nextNodeId": "l-step-2"
+        },
+        {
+          "id": "l-step-2",
+          "name": "Update Stage",
+          "type": "update_variable",
+          "config": {
+            "variableName": "lead_stage",
+            "valueExpression": "contacted"
+          },
+          "nextNodeId": "l-step-3"
+        },
+        {
+          "id": "l-step-3",
+          "name": "Wait for Reply",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "Please reply with your **email address** so our team can send you the direct calendar link!"
+          },
+          "nextNodeId": "l-step-4"
+        },
+        {
+          "id": "l-step-4",
+          "name": "Capture Email",
+          "type": "update_variable",
+          "config": {
+            "variableName": "captured_email",
+            "valueExpression": "regex: [a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}"
+          },
+          "nextNodeId": "l-step-5"
+        },
+        {
+          "id": "l-step-5",
+          "name": "Check If Email Found",
+          "type": "condition_branch",
+          "config": {
+            "condition": "{{variables.captured_email}} contains '@'",
+            "nextNodeTrue": "l-step-success",
+            "nextNodeFalse": "l-step-fail"
+          },
+          "nextNodeId": null
+        },
+        {
+          "id": "l-step-success",
+          "name": "Add Lead Tag",
+          "type": "add_tag",
+          "config": {
+            "tagName": "Hot Lead"
+          },
+          "nextNodeId": "l-step-notify"
+        },
+        {
+          "id": "l-step-notify",
+          "name": "Trigger CRM Webhook",
+          "type": "http_request",
+          "config": {
+            "url": "https://httpbin.org/post",
+            "method": "POST",
+            "bodyExpression": "{\"event\": \"lead_captured\", \"email\": \"{{variables.captured_email}}\", \"contact\": \"{{contactId}}\"}"
+          },
+          "nextNodeId": "l-step-confirm"
+        },
+        {
+          "id": "l-step-confirm",
+          "name": "Send Confirmation",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "Awesome, thank you! We have logged {{variables.captured_email}} and a sales representative will contact you shortly. 📩"
+          },
+          "nextNodeId": null
+        },
+        {
+          "id": "l-step-fail",
+          "name": "Ask Again",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "Hmm, that didn't look like a valid email address. No worries, we will have a support human reach out to you directly! 👋"
+          },
+          "nextNodeId": null
+        }
+      ],
+      "id": "wf-10bd0e12-58ca-4a3e-8358-371a5db8b7b6",
+      "createdAt": "2026-05-21T07:32:13.102Z",
+      "updatedAt": "2026-05-21T07:32:13.102Z"
+    },
+    {
+      "name": "Beverage Shop Customer Service Workflow",
+      "description": "Automated messaging workflow for a beverage shop to assist customers with buying drinks, requesting refunds, or handling general inquiries using interactive messages and AI agents.",
+      "isActive": true,
+      "trigger": {
+        "id": "trigger-start",
+        "type": "wati_message_received",
+        "config": {
+          "matchType": "any",
+          "value": ""
+        }
+      },
+      "steps": [
+        {
+          "id": "welcome-message",
+          "name": "Welcome & Offer Options",
+          "type": "send_message",
+          "config": {
+            "messageType": "interactive",
+            "text": "Hello {{contactName}}! Welcome to our beverage shop. How can I assist you today?",
+            "buttons": [
+              {
+                "id": "btn-buy",
+                "text": "Buy Drinks"
+              },
+              {
+                "id": "btn-refund",
+                "text": "Request Refund"
+              },
+              {
+                "id": "btn-other",
+                "text": "Something Else"
+              }
+            ]
+          },
+          "nextNodeId": "branch-main-options"
+        },
+        {
+          "id": "branch-main-options",
+          "name": "Branch by Main Option",
+          "type": "condition_branch",
+          "config": {
+            "condition": "{{lastMessageText}} equals 'btn-buy' or {{lastMessageText}} contains 'Buy Drinks'",
+            "nextNodeTrue": "buy-intro",
+            "nextNodeFalse": "branch-refund-or-other"
+          },
+          "nextNodeId": null
+        },
+        {
+          "id": "branch-refund-or-other",
+          "name": "Branch by Refund or Other",
+          "type": "condition_branch",
+          "config": {
+            "condition": "{{lastMessageText}} equals 'btn-refund' or {{lastMessageText}} contains 'Request Refund'",
+            "nextNodeTrue": "refund-intro",
+            "nextNodeFalse": "other-inquiry-agent"
+          },
+          "nextNodeId": null
+        },
+        {
+          "id": "buy-intro",
+          "name": "Introduce Buying Process",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "Great! You can browse our delicious menu here: [Link to your menu/website]. What are you in the mood for today? Tell me what you'd like to order."
+          },
+          "nextNodeId": "ai-order-assist"
+        },
+        {
+          "id": "ai-order-assist",
+          "name": "AI Order Assistance",
+          "type": "ai_agent",
+          "config": {
+            "systemInstruction": "You are a friendly and efficient beverage shop assistant. Your primary goal is to help customers find drinks, answer questions about our menu, and assist them in placing an order. Ask for specific items and quantities, and confirm their selection. Do not process payments directly.",
+            "promptTemplate": "The customer wants to buy drinks. Their last message was: {{lastMessageText}}. Engage them to understand their order or provide menu information.",
+            "variableToSave": "aiOrderResponse"
+          },
+          "nextNodeId": "send-ai-order-response"
+        },
+        {
+          "id": "send-ai-order-response",
+          "name": "Send AI Order Response",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "{{variables.aiOrderResponse}}\n\nIs there anything else I can help you with today?"
+          },
+          "nextNodeId": null
+        },
+        {
+          "id": "refund-intro",
+          "name": "Introduce Refund Process",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "I understand you'd like a refund. To help us process this, please provide your order number, the date of purchase, and the reason for the refund."
+          },
+          "nextNodeId": "ai-refund-gather"
+        },
+        {
+          "id": "ai-refund-gather",
+          "name": "AI Gather Refund Info",
+          "type": "ai_agent",
+          "config": {
+            "systemInstruction": "You are a polite and helpful customer service agent for a beverage shop handling refund requests. Your task is to accurately collect order details (order ID, date of purchase, reason for refund) from the customer. Confirm that you have all necessary information before concluding your interaction. Do not process refunds directly.",
+            "promptTemplate": "The customer wants a refund. They just said: {{lastMessageText}}. Collect necessary details like order ID, date of purchase, and reason for refund.",
+            "variableToSave": "aiRefundDetails"
+          },
+          "nextNodeId": "add-refund-tag"
+        },
+        {
+          "id": "add-refund-tag",
+          "name": "Tag Refund Request",
+          "type": "add_tag",
+          "config": {
+            "tagName": "Refund Requested"
+          },
+          "nextNodeId": "refund-confirm"
+        },
+        {
+          "id": "refund-confirm",
+          "name": "Confirm Refund Request",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "Thank you for providing the details. We've received your refund request. A team member will review it and get back to you within 24 hours. Your details captured: {{variables.aiRefundDetails}}. We appreciate your patience."
+          },
+          "nextNodeId": null
+        },
+        {
+          "id": "other-inquiry-agent",
+          "name": "AI Handle Other Inquiry",
+          "type": "ai_agent",
+          "config": {
+            "systemInstruction": "You are a general customer service agent for a beverage shop. Answer questions about products, store hours, locations, ingredients, or any other general inquiries. If you cannot answer, suggest connecting them to a human agent.",
+            "promptTemplate": "The customer has a general inquiry. Their message is: {{lastMessageText}}. Try to answer their question concisely and offer further assistance.",
+            "variableToSave": "aiGeneralResponse"
+          },
+          "nextNodeId": "other-inquiry-response"
+        },
+        {
+          "id": "other-inquiry-response",
+          "name": "Send AI General Response",
+          "type": "send_message",
+          "config": {
+            "messageType": "text",
+            "text": "{{variables.aiGeneralResponse}}\n\nIs there anything else I can help you with today?"
+          },
+          "nextNodeId": null
+        }
+      ],
+      "id": "wf-63a98aa6-086b-44f3-888c-b05f393c7ff3",
+      "createdAt": "2026-05-22T07:26:48.926Z",
+      "updatedAt": "2026-05-22T07:26:48.926Z"
+    }
+  ],
+  "executions": [
+    {
+      "workflowId": "wf-ai-customer-support",
+      "status": "completed",
+      "contactId": "+1234567890",
+      "variables": {
+        "contactId": "+1234567890",
+        "contactName": "Carroll",
+        "contactTags": [
+          "Existing User"
+        ],
+        "lastMessageText": "show me all the existing baverages",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "show me all the existing baverages",
+            "timestamp": "2026-05-22T07:34:38.605Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "It looks like you might be asking about beverages! TechCorp specializes in AI API automation, not drinks. How can I help you discover the power of our automation builder today?",
+            "timestamp": "2026-05-22T07:34:42.048Z",
+            "type": "text"
+          },
+          {
+            "text": "💡 Need anything else? Just ask!",
+            "timestamp": "2026-05-22T07:34:42.050Z",
+            "type": "text"
+          }
+        ],
+        "aiResponse": "It looks like you might be asking about beverages! TechCorp specializes in AI API automation, not drinks. How can I help you discover the power of our automation builder today?"
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-22T07:34:38.607Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Smart Support Assistant\" triggered by message: \"show me all the existing baverages\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:38.607Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:38.608Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"step-3-ai-agent\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:38.609Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Running action: ai_agent",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:38.609Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Calling Gemini AI with system prompt...",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:42.047Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Saved AI response to variable: {{variables.aiResponse}}",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:42.047Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "AI Response received: \"It looks like you might be asking about beverages! TechCorp specializes in AI API automation, not drinks. How can I help you discover the power of our automation builder today?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:42.048Z",
+          "nodeId": "step-4-send-ai-reply",
+          "nodeName": "Send AI Answer",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:42.048Z",
+          "nodeId": "step-4-send-ai-reply",
+          "nodeName": "Send AI Answer",
+          "message": "Sent message: \"It looks like you might be asking about beverages! TechCorp specializes in AI API automation, not drinks. How can I help you discover the power of our automation builder today?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:42.049Z",
+          "nodeId": "step-5-check-lead",
+          "nodeName": "Check If Lead Mentioned",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:42.049Z",
+          "nodeId": "step-5-check-lead",
+          "nodeName": "Check If Lead Mentioned",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"step-7-noop\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:42.049Z",
+          "nodeId": "step-7-noop",
+          "nodeName": "Complete Automation",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:42.050Z",
+          "nodeId": "step-7-noop",
+          "nodeName": "Complete Automation",
+          "message": "Sent message: \"💡 Need anything else? Just ask!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:42.050Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-5bcde434-162f-4e06-844d-0797d5b571f3",
+      "createdAt": "2026-05-22T07:34:38.606Z",
+      "updatedAt": "2026-05-22T07:34:42.050Z"
+    },
+    {
+      "workflowId": "wf-10bd0e12-58ca-4a3e-8358-371a5db8b7b6",
+      "status": "paused",
+      "contactId": "+1234567890",
+      "variables": {
+        "contactId": "+1234567890",
+        "contactName": "Carroll",
+        "contactTags": [
+          "Existing User"
+        ],
+        "lastMessageText": "show me all the existing baverages",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "show me all the existing baverages",
+            "timestamp": "2026-05-22T07:21:14.738Z"
+          },
+          {
+            "role": "user",
+            "text": "show me all the existing baverages",
+            "timestamp": "2026-05-22T07:27:12.898Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "Hello! Thanks for reaching out. 🚀 Are you looking to book a demo or request pricing details today?",
+            "timestamp": "2026-05-22T07:21:14.757Z",
+            "type": "interactive",
+            "buttons": [
+              {
+                "id": "btn-demo",
+                "text": "Book Demo"
+              },
+              {
+                "id": "btn-pricing",
+                "text": "Request Pricing"
+              }
+            ]
+          },
+          {
+            "text": "Please reply with your **email address** so our team can send you the direct calendar link!",
+            "timestamp": "2026-05-22T07:27:12.899Z",
+            "type": "text"
+          }
+        ],
+        "lead_stage": "contacted"
+      },
+      "currentNodeId": "l-step-4",
+      "logs": [
+        {
+          "timestamp": "2026-05-22T07:21:14.755Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Generated: Lead Capture System\" triggered by message: \"show me all the existing baverages\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:21:14.757Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:21:14.757Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Sent message: \"Hello! Thanks for reaching out. 🚀 Are you looking to book a demo or request pricing details today?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:21:14.757Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Paused — waiting for button selection",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:27:12.898Z",
+          "nodeId": null,
+          "nodeName": "Resume Execution",
+          "message": "Resuming workflow on message: \"show me all the existing baverages\"",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:27:12.898Z",
+          "nodeId": "l-step-2",
+          "nodeName": "Update Stage",
+          "message": "Running action: update_variable",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:27:12.898Z",
+          "nodeId": "l-step-2",
+          "nodeName": "Update Stage",
+          "message": "Updated variable \"lead_stage\" = \"contacted\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:27:12.899Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:27:12.899Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Sent message: \"Please reply with your **email address** so our team can send you the direct calendar link!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:27:12.899Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Paused — waiting for user reply",
+          "type": "info"
+        }
+      ],
+      "id": "exec-175b455e-d0df-4344-8665-0ee482d3fc50",
+      "createdAt": "2026-05-22T07:21:14.738Z",
+      "updatedAt": "2026-05-22T07:27:12.899Z"
+    },
+    {
+      "workflowId": "wf-ai-customer-support",
+      "status": "completed",
+      "contactId": "+19998887777",
+      "variables": {
+        "contactId": "+19998887777",
+        "contactName": "UnitTestBot",
+        "contactTags": [],
+        "lastMessageText": "Hello there!",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "Hello there!",
+            "timestamp": "2026-05-21T05:50:28.350Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "Hello there! 👋 Welcome to our AI Smart Support. How can I help you today? Ask me anything about our pricing, features, or support hours!",
+            "timestamp": "2026-05-21T05:50:28.353Z",
+            "type": "text"
+          }
+        ]
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-21T05:50:28.351Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Smart Support Assistant\" triggered by message: \"Hello there!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.351Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.352Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Condition evaluated to: TRUE. Branching to node: \"step-2-welcome\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.352Z",
+          "nodeId": "step-2-welcome",
+          "nodeName": "Welcome Message",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.353Z",
+          "nodeId": "step-2-welcome",
+          "nodeName": "Welcome Message",
+          "message": "Sent message: \"Hello there! 👋 Welcome to our AI Smart Support. How can I help you today? Ask me anything about our pricing, features, or support hours!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.353Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-e3124c3f-8296-4f70-8d01-92a7246d8bc6",
+      "createdAt": "2026-05-21T05:50:28.351Z",
+      "updatedAt": "2026-05-21T05:50:28.353Z"
+    },
+    {
+      "workflowId": "wf-ai-customer-support",
+      "status": "completed",
+      "contactId": "+19998887777",
+      "variables": {
+        "contactId": "+19998887777",
+        "contactName": "UnitTestBot",
+        "contactTags": [],
+        "lastMessageText": "How much does your Pro plan cost?",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "How much does your Pro plan cost?",
+            "timestamp": "2026-05-21T05:50:28.353Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?",
+            "timestamp": "2026-05-21T05:50:28.355Z",
+            "type": "text"
+          },
+          {
+            "text": "💡 Need anything else? Just ask!",
+            "timestamp": "2026-05-21T05:50:28.355Z",
+            "type": "text"
+          }
+        ],
+        "aiResponse": "We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?"
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-21T05:50:28.354Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Smart Support Assistant\" triggered by message: \"How much does your Pro plan cost?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.354Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.354Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"step-3-ai-agent\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.354Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Running action: ai_agent",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.354Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Calling Gemini AI with system prompt...",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.354Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Saved AI response to variable: {{variables.aiResponse}}",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.354Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "AI Response received: \"We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.355Z",
+          "nodeId": "step-4-send-ai-reply",
+          "nodeName": "Send AI Answer",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.355Z",
+          "nodeId": "step-4-send-ai-reply",
+          "nodeName": "Send AI Answer",
+          "message": "Sent message: \"We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.355Z",
+          "nodeId": "step-5-check-lead",
+          "nodeName": "Check If Lead Mentioned",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.355Z",
+          "nodeId": "step-5-check-lead",
+          "nodeName": "Check If Lead Mentioned",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"step-7-noop\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.355Z",
+          "nodeId": "step-7-noop",
+          "nodeName": "Complete Automation",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.355Z",
+          "nodeId": "step-7-noop",
+          "nodeName": "Complete Automation",
+          "message": "Sent message: \"💡 Need anything else? Just ask!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:50:28.356Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-323f19e0-8470-4a0c-bcc4-f66c26f7b4e4",
+      "createdAt": "2026-05-21T05:50:28.353Z",
+      "updatedAt": "2026-05-21T05:50:28.356Z"
+    },
+    {
+      "workflowId": "wf-ai-customer-support",
+      "status": "completed",
+      "contactId": "+19998887777",
+      "variables": {
+        "contactId": "+19998887777",
+        "contactName": "UnitTestBot",
+        "contactTags": [],
+        "lastMessageText": "Hello there!",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "Hello there!",
+            "timestamp": "2026-05-21T05:53:02.548Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "Hello there! 👋 Welcome to our AI Smart Support. How can I help you today? Ask me anything about our pricing, features, or support hours!",
+            "timestamp": "2026-05-21T05:53:02.551Z",
+            "type": "text"
+          }
+        ]
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-21T05:53:02.549Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Smart Support Assistant\" triggered by message: \"Hello there!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:02.550Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:02.550Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Condition evaluated to: TRUE. Branching to node: \"step-2-welcome\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:02.551Z",
+          "nodeId": "step-2-welcome",
+          "nodeName": "Welcome Message",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:02.551Z",
+          "nodeId": "step-2-welcome",
+          "nodeName": "Welcome Message",
+          "message": "Sent message: \"Hello there! 👋 Welcome to our AI Smart Support. How can I help you today? Ask me anything about our pricing, features, or support hours!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:02.551Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-6f3b8131-efd1-4184-b903-e34785c50fce",
+      "createdAt": "2026-05-21T05:53:02.548Z",
+      "updatedAt": "2026-05-21T05:53:02.551Z"
+    },
+    {
+      "workflowId": "wf-ai-customer-support",
+      "status": "completed",
+      "contactId": "+19998887777",
+      "variables": {
+        "contactId": "+19998887777",
+        "contactName": "UnitTestBot",
+        "contactTags": [],
+        "lastMessageText": "How much does your Pro plan cost?",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "How much does your Pro plan cost?",
+            "timestamp": "2026-05-21T05:53:02.552Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?",
+            "timestamp": "2026-05-21T05:53:03.765Z",
+            "type": "text"
+          },
+          {
+            "text": "💡 Need anything else? Just ask!",
+            "timestamp": "2026-05-21T05:53:03.766Z",
+            "type": "text"
+          }
+        ],
+        "aiResponse": "We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?"
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-21T05:53:02.552Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Smart Support Assistant\" triggered by message: \"How much does your Pro plan cost?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:02.552Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:02.552Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"step-3-ai-agent\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:02.552Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Running action: ai_agent",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:02.552Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Calling Gemini AI with system prompt...",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:03.765Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Saved AI response to variable: {{variables.aiResponse}}",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:03.765Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "AI Response received: \"We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:03.765Z",
+          "nodeId": "step-4-send-ai-reply",
+          "nodeName": "Send AI Answer",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:03.765Z",
+          "nodeId": "step-4-send-ai-reply",
+          "nodeName": "Send AI Answer",
+          "message": "Sent message: \"We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:03.766Z",
+          "nodeId": "step-5-check-lead",
+          "nodeName": "Check If Lead Mentioned",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:03.766Z",
+          "nodeId": "step-5-check-lead",
+          "nodeName": "Check If Lead Mentioned",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"step-7-noop\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:03.766Z",
+          "nodeId": "step-7-noop",
+          "nodeName": "Complete Automation",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:03.766Z",
+          "nodeId": "step-7-noop",
+          "nodeName": "Complete Automation",
+          "message": "Sent message: \"💡 Need anything else? Just ask!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:53:03.767Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-3c1b077f-d0ba-4625-ab71-98359753af9c",
+      "createdAt": "2026-05-21T05:53:02.552Z",
+      "updatedAt": "2026-05-21T05:53:03.767Z"
+    },
+    {
+      "workflowId": "wf-ai-customer-support",
+      "status": "completed",
+      "contactId": "+19998887777",
+      "variables": {
+        "contactId": "+19998887777",
+        "contactName": "UnitTestBot",
+        "contactTags": [
+          "Hot Lead"
+        ],
+        "lastMessageText": "Hello there!",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "Hello there!",
+            "timestamp": "2026-05-21T05:54:08.012Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "Hello there! 👋 Welcome to our AI Smart Support. How can I help you today? Ask me anything about our pricing, features, or support hours!",
+            "timestamp": "2026-05-21T05:54:08.017Z",
+            "type": "text"
+          }
+        ]
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-21T05:54:08.014Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Smart Support Assistant\" triggered by message: \"Hello there!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:08.014Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:08.015Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Condition evaluated to: TRUE. Branching to node: \"step-2-welcome\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:08.016Z",
+          "nodeId": "step-2-welcome",
+          "nodeName": "Welcome Message",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:08.017Z",
+          "nodeId": "step-2-welcome",
+          "nodeName": "Welcome Message",
+          "message": "Sent message: \"Hello there! 👋 Welcome to our AI Smart Support. How can I help you today? Ask me anything about our pricing, features, or support hours!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:08.017Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-b0600192-e0b6-4e35-b5d8-baa30ad1bf70",
+      "createdAt": "2026-05-21T05:54:08.013Z",
+      "updatedAt": "2026-05-21T05:54:08.017Z"
+    },
+    {
+      "workflowId": "wf-ai-customer-support",
+      "status": "completed",
+      "contactId": "+19998887777",
+      "variables": {
+        "contactId": "+19998887777",
+        "contactName": "UnitTestBot",
+        "contactTags": [
+          "Hot Lead"
+        ],
+        "lastMessageText": "How much does your Pro plan cost?",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "How much does your Pro plan cost?",
+            "timestamp": "2026-05-21T05:54:08.018Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?",
+            "timestamp": "2026-05-21T05:54:09.239Z",
+            "type": "text"
+          }
+        ],
+        "aiResponse": "We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?",
+        "lastHttpStatus": 200,
+        "lastHttpResponse": {
+          "args": {},
+          "data": "{\"event\": \"lead_detected\", \"contact\": \"+19998887777\", \"message\": \"How much does your Pro plan cost?\"}",
+          "files": {},
+          "form": {},
+          "headers": {
+            "Accept": "*/*",
+            "Accept-Encoding": "br, gzip, deflate",
+            "Accept-Language": "*",
+            "Content-Length": "101",
+            "Content-Type": "application/json",
+            "Host": "httpbin.org",
+            "Sec-Fetch-Mode": "cors",
+            "User-Agent": "node",
+            "X-Amzn-Trace-Id": "Root=1-6a0e9e02-45cd888b0bc9633e42d22140"
+          },
+          "json": {
+            "contact": "+19998887777",
+            "event": "lead_detected",
+            "message": "How much does your Pro plan cost?"
+          },
+          "origin": "23.95.67.156",
+          "url": "https://httpbin.org/post"
+        }
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-21T05:54:08.018Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Smart Support Assistant\" triggered by message: \"How much does your Pro plan cost?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:08.018Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:08.018Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"step-3-ai-agent\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:08.018Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Running action: ai_agent",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:08.018Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Calling Gemini AI with system prompt...",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:09.237Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Saved AI response to variable: {{variables.aiResponse}}",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:09.237Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "AI Response received: \"We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:09.238Z",
+          "nodeId": "step-4-send-ai-reply",
+          "nodeName": "Send AI Answer",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:09.239Z",
+          "nodeId": "step-4-send-ai-reply",
+          "nodeName": "Send AI Answer",
+          "message": "Sent message: \"We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:09.239Z",
+          "nodeId": "step-5-check-lead",
+          "nodeName": "Check If Lead Mentioned",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:09.240Z",
+          "nodeId": "step-5-check-lead",
+          "nodeName": "Check If Lead Mentioned",
+          "message": "Condition evaluated to: TRUE. Branching to node: \"step-6-tag-lead\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:09.240Z",
+          "nodeId": "step-6-tag-lead",
+          "nodeName": "Tag Contact as Lead",
+          "message": "Running action: add_tag",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:09.241Z",
+          "nodeId": "step-6-tag-lead",
+          "nodeName": "Tag Contact as Lead",
+          "message": "Added tag: \"Hot Lead\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:09.244Z",
+          "nodeId": "step-6-notify-http",
+          "nodeName": "Notify Sales Team Webhook",
+          "message": "Running action: http_request",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:09.244Z",
+          "nodeId": "step-6-notify-http",
+          "nodeName": "Notify Sales Team Webhook",
+          "message": "Sending POST request to https://httpbin.org/post...",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:11.146Z",
+          "nodeId": "step-6-notify-http",
+          "nodeName": "Notify Sales Team Webhook",
+          "message": "Webhook completed with HTTP status: 200",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:54:11.146Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-a2aa309f-9572-43df-9df6-88623ee6b5f4",
+      "createdAt": "2026-05-21T05:54:08.018Z",
+      "updatedAt": "2026-05-21T05:54:11.146Z"
+    },
+    {
+      "workflowId": "wf-ai-customer-support",
+      "status": "completed",
+      "contactId": "+19998887777",
+      "variables": {
+        "contactId": "+19998887777",
+        "contactName": "UnitTestBot",
+        "contactTags": [
+          "Hot Lead"
+        ],
+        "lastMessageText": "Hello there!",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "Hello there!",
+            "timestamp": "2026-05-21T05:56:57.797Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "Hello there! 👋 Welcome to our AI Smart Support. How can I help you today? Ask me anything about our pricing, features, or support hours!",
+            "timestamp": "2026-05-21T05:56:57.799Z",
+            "type": "text"
+          }
+        ]
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-21T05:56:57.798Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Smart Support Assistant\" triggered by message: \"Hello there!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:57.798Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:57.799Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Condition evaluated to: TRUE. Branching to node: \"step-2-welcome\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:57.799Z",
+          "nodeId": "step-2-welcome",
+          "nodeName": "Welcome Message",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:57.799Z",
+          "nodeId": "step-2-welcome",
+          "nodeName": "Welcome Message",
+          "message": "Sent message: \"Hello there! 👋 Welcome to our AI Smart Support. How can I help you today? Ask me anything about our pricing, features, or support hours!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:57.800Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-40ccc71e-06eb-4865-8717-1bb84096a950",
+      "createdAt": "2026-05-21T05:56:57.797Z",
+      "updatedAt": "2026-05-21T05:56:57.800Z"
+    },
+    {
+      "workflowId": "wf-ai-customer-support",
+      "status": "completed",
+      "contactId": "+19998887777",
+      "variables": {
+        "contactId": "+19998887777",
+        "contactName": "UnitTestBot",
+        "contactTags": [
+          "Hot Lead"
+        ],
+        "lastMessageText": "How much does your Pro plan cost?",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "How much does your Pro plan cost?",
+            "timestamp": "2026-05-21T05:56:57.800Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?",
+            "timestamp": "2026-05-21T05:56:58.962Z",
+            "type": "text"
+          }
+        ],
+        "aiResponse": "We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?",
+        "lastHttpStatus": 200,
+        "lastHttpResponse": {
+          "args": {},
+          "data": "{\"event\": \"lead_detected\", \"contact\": \"+19998887777\", \"message\": \"How much does your Pro plan cost?\"}",
+          "files": {},
+          "form": {},
+          "headers": {
+            "Accept": "*/*",
+            "Accept-Encoding": "br, gzip, deflate",
+            "Accept-Language": "*",
+            "Content-Length": "101",
+            "Content-Type": "application/json",
+            "Host": "httpbin.org",
+            "Sec-Fetch-Mode": "cors",
+            "User-Agent": "node",
+            "X-Amzn-Trace-Id": "Root=1-6a0e9eac-2e76d0e01221a774526cbfb3"
+          },
+          "json": {
+            "contact": "+19998887777",
+            "event": "lead_detected",
+            "message": "How much does your Pro plan cost?"
+          },
+          "origin": "23.95.67.156",
+          "url": "https://httpbin.org/post"
+        }
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-21T05:56:57.801Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Smart Support Assistant\" triggered by message: \"How much does your Pro plan cost?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:57.801Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:57.801Z",
+          "nodeId": "step-1-greet",
+          "nodeName": "Check If Hello",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"step-3-ai-agent\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:57.801Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Running action: ai_agent",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:57.801Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Calling Gemini AI with system prompt...",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:58.961Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "Saved AI response to variable: {{variables.aiResponse}}",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:58.961Z",
+          "nodeId": "step-3-ai-agent",
+          "nodeName": "Gemini AI Agent Responder",
+          "message": "AI Response received: \"We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:58.962Z",
+          "nodeId": "step-4-send-ai-reply",
+          "nodeName": "Send AI Answer",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:58.962Z",
+          "nodeId": "step-4-send-ai-reply",
+          "nodeName": "Send AI Answer",
+          "message": "Sent message: \"We offer two clear pricing tiers: a Starter plan at $29/month and a Pro plan at $79/month. Which one best fits your team?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:58.963Z",
+          "nodeId": "step-5-check-lead",
+          "nodeName": "Check If Lead Mentioned",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:58.963Z",
+          "nodeId": "step-5-check-lead",
+          "nodeName": "Check If Lead Mentioned",
+          "message": "Condition evaluated to: TRUE. Branching to node: \"step-6-tag-lead\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:58.964Z",
+          "nodeId": "step-6-tag-lead",
+          "nodeName": "Tag Contact as Lead",
+          "message": "Running action: add_tag",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:58.964Z",
+          "nodeId": "step-6-tag-lead",
+          "nodeName": "Tag Contact as Lead",
+          "message": "Added tag: \"Hot Lead\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:58.964Z",
+          "nodeId": "step-6-notify-http",
+          "nodeName": "Notify Sales Team Webhook",
+          "message": "Running action: http_request",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:56:58.964Z",
+          "nodeId": "step-6-notify-http",
+          "nodeName": "Notify Sales Team Webhook",
+          "message": "Sending POST request to https://httpbin.org/post...",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T05:57:00.467Z",
+          "nodeId": "step-6-notify-http",
+          "nodeName": "Notify Sales Team Webhook",
+          "message": "Webhook completed with HTTP status: 200",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T05:57:00.468Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-4bcc25eb-92a1-47a9-8c1e-a37e53308fb1",
+      "createdAt": "2026-05-21T05:56:57.800Z",
+      "updatedAt": "2026-05-21T05:57:00.468Z"
+    },
+    {
+      "workflowId": "wf-10bd0e12-58ca-4a3e-8358-371a5db8b7b6",
+      "status": "completed",
+      "contactId": "+1234567890",
+      "variables": {
+        "contactId": "+1234567890",
+        "contactName": "Carroll",
+        "contactTags": [
+          "Existing User"
+        ],
+        "lastMessageText": "hi , can you introduce what kind of beverage you have?",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "hi , can you introduce what kind of beverage you have?",
+            "timestamp": "2026-05-21T07:40:16.492Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "Hello! Thanks for reaching out. 🚀 Are you looking to book a demo or request pricing details today?",
+            "timestamp": "2026-05-21T07:40:16.493Z",
+            "type": "interactive",
+            "buttons": [
+              {
+                "id": "btn-demo",
+                "text": "Book Demo"
+              },
+              {
+                "id": "btn-pricing",
+                "text": "Request Pricing"
+              }
+            ]
+          },
+          {
+            "text": "Please reply with your **email address** so our team can send you the direct calendar link!",
+            "timestamp": "2026-05-21T07:40:16.494Z",
+            "type": "text"
+          },
+          {
+            "text": "Hmm, that didn't look like a valid email address. No worries, we will have a support human reach out to you directly! 👋",
+            "timestamp": "2026-05-21T07:40:16.496Z",
+            "type": "text"
+          }
+        ],
+        "lead_stage": "contacted",
+        "captured_email": ""
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-21T07:40:16.493Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Generated: Lead Capture System\" triggered by message: \"hi , can you introduce what kind of beverage you have?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.493Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.493Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Sent message: \"Hello! Thanks for reaching out. 🚀 Are you looking to book a demo or request pricing details today?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.493Z",
+          "nodeId": "l-step-2",
+          "nodeName": "Update Stage",
+          "message": "Running action: update_variable",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.493Z",
+          "nodeId": "l-step-2",
+          "nodeName": "Update Stage",
+          "message": "Updated variable \"lead_stage\" = \"contacted\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.494Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.494Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Sent message: \"Please reply with your **email address** so our team can send you the direct calendar link!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.494Z",
+          "nodeId": "l-step-4",
+          "nodeName": "Capture Email",
+          "message": "Running action: update_variable",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.495Z",
+          "nodeId": "l-step-4",
+          "nodeName": "Capture Email",
+          "message": "Updated variable \"captured_email\" = \"\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.495Z",
+          "nodeId": "l-step-5",
+          "nodeName": "Check If Email Found",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.495Z",
+          "nodeId": "l-step-5",
+          "nodeName": "Check If Email Found",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"l-step-fail\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.496Z",
+          "nodeId": "l-step-fail",
+          "nodeName": "Ask Again",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.496Z",
+          "nodeId": "l-step-fail",
+          "nodeName": "Ask Again",
+          "message": "Sent message: \"Hmm, that didn't look like a valid email address. No worries, we will have a support human reach out to you directly! 👋\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T07:40:16.497Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-4fcedd5c-923f-4dd8-8778-a9e56cf4dfa7",
+      "createdAt": "2026-05-21T07:40:16.492Z",
+      "updatedAt": "2026-05-21T07:40:16.497Z"
+    },
+    {
+      "workflowId": "wf-10bd0e12-58ca-4a3e-8358-371a5db8b7b6",
+      "status": "completed",
+      "contactId": "+1234567890",
+      "variables": {
+        "contactId": "+1234567890",
+        "contactName": "Carroll",
+        "contactTags": [
+          "Existing User"
+        ],
+        "lastMessageText": "hi, please introduce the goods you sale",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "hi, please introduce the goods you sale",
+            "timestamp": "2026-05-21T08:13:04.673Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "Hello! Thanks for reaching out. 🚀 Are you looking to book a demo or request pricing details today?",
+            "timestamp": "2026-05-21T08:13:04.691Z",
+            "type": "interactive",
+            "buttons": [
+              {
+                "id": "btn-demo",
+                "text": "Book Demo"
+              },
+              {
+                "id": "btn-pricing",
+                "text": "Request Pricing"
+              }
+            ]
+          },
+          {
+            "text": "Please reply with your **email address** so our team can send you the direct calendar link!",
+            "timestamp": "2026-05-21T08:13:04.725Z",
+            "type": "text"
+          },
+          {
+            "text": "Hmm, that didn't look like a valid email address. No worries, we will have a support human reach out to you directly! 👋",
+            "timestamp": "2026-05-21T08:13:04.774Z",
+            "type": "text"
+          }
+        ],
+        "lead_stage": "contacted",
+        "captured_email": ""
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-21T08:13:04.690Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Generated: Lead Capture System\" triggered by message: \"hi, please introduce the goods you sale\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.690Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.691Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Sent message: \"Hello! Thanks for reaching out. 🚀 Are you looking to book a demo or request pricing details today?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.708Z",
+          "nodeId": "l-step-2",
+          "nodeName": "Update Stage",
+          "message": "Running action: update_variable",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.709Z",
+          "nodeId": "l-step-2",
+          "nodeName": "Update Stage",
+          "message": "Updated variable \"lead_stage\" = \"contacted\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.725Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.725Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Sent message: \"Please reply with your **email address** so our team can send you the direct calendar link!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.741Z",
+          "nodeId": "l-step-4",
+          "nodeName": "Capture Email",
+          "message": "Running action: update_variable",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.742Z",
+          "nodeId": "l-step-4",
+          "nodeName": "Capture Email",
+          "message": "Updated variable \"captured_email\" = \"\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.758Z",
+          "nodeId": "l-step-5",
+          "nodeName": "Check If Email Found",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.758Z",
+          "nodeId": "l-step-5",
+          "nodeName": "Check If Email Found",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"l-step-fail\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.774Z",
+          "nodeId": "l-step-fail",
+          "nodeName": "Ask Again",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.774Z",
+          "nodeId": "l-step-fail",
+          "nodeName": "Ask Again",
+          "message": "Sent message: \"Hmm, that didn't look like a valid email address. No worries, we will have a support human reach out to you directly! 👋\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-21T08:13:04.790Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-1e412a3d-383c-4c95-a543-9d8fd0ef1b81",
+      "createdAt": "2026-05-21T08:13:04.673Z",
+      "updatedAt": "2026-05-21T08:13:04.791Z"
+    },
+    {
+      "workflowId": "wf-10bd0e12-58ca-4a3e-8358-371a5db8b7b6",
+      "status": "completed",
+      "contactId": "+1234567890",
+      "variables": {
+        "contactId": "+1234567890",
+        "contactName": "Carroll",
+        "contactTags": [
+          "Existing User"
+        ],
+        "lastMessageText": "what kind of beverage do you have?\\",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "what kind of beverage do you have?\\",
+            "timestamp": "2026-05-22T02:03:40.514Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "Hello! Thanks for reaching out. 🚀 Are you looking to book a demo or request pricing details today?",
+            "timestamp": "2026-05-22T02:03:40.530Z",
+            "type": "interactive",
+            "buttons": [
+              {
+                "id": "btn-demo",
+                "text": "Book Demo"
+              },
+              {
+                "id": "btn-pricing",
+                "text": "Request Pricing"
+              }
+            ]
+          },
+          {
+            "text": "Please reply with your **email address** so our team can send you the direct calendar link!",
+            "timestamp": "2026-05-22T02:03:40.560Z",
+            "type": "text"
+          },
+          {
+            "text": "Hmm, that didn't look like a valid email address. No worries, we will have a support human reach out to you directly! 👋",
+            "timestamp": "2026-05-22T02:03:40.612Z",
+            "type": "text"
+          }
+        ],
+        "lead_stage": "contacted",
+        "captured_email": ""
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-22T02:03:40.529Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Generated: Lead Capture System\" triggered by message: \"what kind of beverage do you have?\\\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.529Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.530Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Sent message: \"Hello! Thanks for reaching out. 🚀 Are you looking to book a demo or request pricing details today?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.545Z",
+          "nodeId": "l-step-2",
+          "nodeName": "Update Stage",
+          "message": "Running action: update_variable",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.545Z",
+          "nodeId": "l-step-2",
+          "nodeName": "Update Stage",
+          "message": "Updated variable \"lead_stage\" = \"contacted\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.560Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.560Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Sent message: \"Please reply with your **email address** so our team can send you the direct calendar link!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.578Z",
+          "nodeId": "l-step-4",
+          "nodeName": "Capture Email",
+          "message": "Running action: update_variable",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.578Z",
+          "nodeId": "l-step-4",
+          "nodeName": "Capture Email",
+          "message": "Updated variable \"captured_email\" = \"\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.596Z",
+          "nodeId": "l-step-5",
+          "nodeName": "Check If Email Found",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.596Z",
+          "nodeId": "l-step-5",
+          "nodeName": "Check If Email Found",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"l-step-fail\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.612Z",
+          "nodeId": "l-step-fail",
+          "nodeName": "Ask Again",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.612Z",
+          "nodeId": "l-step-fail",
+          "nodeName": "Ask Again",
+          "message": "Sent message: \"Hmm, that didn't look like a valid email address. No worries, we will have a support human reach out to you directly! 👋\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T02:03:40.628Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-9cc2cca1-4061-442f-b392-9d8d654e81fa",
+      "createdAt": "2026-05-22T02:03:40.514Z",
+      "updatedAt": "2026-05-22T02:03:40.629Z"
+    },
+    {
+      "workflowId": "wf-10bd0e12-58ca-4a3e-8358-371a5db8b7b6",
+      "status": "completed",
+      "contactId": "+1234567890",
+      "variables": {
+        "contactId": "+1234567890",
+        "contactName": "Carroll",
+        "contactTags": [
+          "Existing User"
+        ],
+        "lastMessageText": "show me all the existing baverages",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "show me all the existing baverages",
+            "timestamp": "2026-05-22T07:09:39.874Z"
+          },
+          {
+            "role": "user",
+            "text": "show me all the existing baverages",
+            "timestamp": "2026-05-22T07:17:51.427Z"
+          },
+          {
+            "role": "user",
+            "text": "show me all the existing baverages",
+            "timestamp": "2026-05-22T07:19:02.849Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "Hello! Thanks for reaching out. 🚀 Are you looking to book a demo or request pricing details today?",
+            "timestamp": "2026-05-22T07:09:39.891Z",
+            "type": "interactive",
+            "buttons": [
+              {
+                "id": "btn-demo",
+                "text": "Book Demo"
+              },
+              {
+                "id": "btn-pricing",
+                "text": "Request Pricing"
+              }
+            ]
+          },
+          {
+            "text": "Please reply with your **email address** so our team can send you the direct calendar link!",
+            "timestamp": "2026-05-22T07:17:51.444Z",
+            "type": "text"
+          },
+          {
+            "text": "Hmm, that didn't look like a valid email address. No worries, we will have a support human reach out to you directly! 👋",
+            "timestamp": "2026-05-22T07:19:02.882Z",
+            "type": "text"
+          }
+        ],
+        "lead_stage": "contacted",
+        "captured_email": ""
+      },
+      "currentNodeId": null,
+      "logs": [
+        {
+          "timestamp": "2026-05-22T07:09:39.891Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"AI Generated: Lead Capture System\" triggered by message: \"show me all the existing baverages\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:09:39.891Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:09:39.891Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Sent message: \"Hello! Thanks for reaching out. 🚀 Are you looking to book a demo or request pricing details today?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:09:39.891Z",
+          "nodeId": "l-step-1",
+          "nodeName": "Ask for Demo Interest",
+          "message": "Paused — waiting for button selection",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:17:51.427Z",
+          "nodeId": null,
+          "nodeName": "Resume Execution",
+          "message": "Resuming workflow on message: \"show me all the existing baverages\"",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:17:51.427Z",
+          "nodeId": "l-step-2",
+          "nodeName": "Update Stage",
+          "message": "Running action: update_variable",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:17:51.427Z",
+          "nodeId": "l-step-2",
+          "nodeName": "Update Stage",
+          "message": "Updated variable \"lead_stage\" = \"contacted\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:17:51.444Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:17:51.444Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Sent message: \"Please reply with your **email address** so our team can send you the direct calendar link!\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:17:51.444Z",
+          "nodeId": "l-step-3",
+          "nodeName": "Wait for Reply",
+          "message": "Paused — waiting for user reply",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:19:02.849Z",
+          "nodeId": null,
+          "nodeName": "Resume Execution",
+          "message": "Resuming workflow on message: \"show me all the existing baverages\"",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:19:02.849Z",
+          "nodeId": "l-step-4",
+          "nodeName": "Capture Email",
+          "message": "Running action: update_variable",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:19:02.849Z",
+          "nodeId": "l-step-4",
+          "nodeName": "Capture Email",
+          "message": "Updated variable \"captured_email\" = \"\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:19:02.865Z",
+          "nodeId": "l-step-5",
+          "nodeName": "Check If Email Found",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:19:02.865Z",
+          "nodeId": "l-step-5",
+          "nodeName": "Check If Email Found",
+          "message": "Condition evaluated to: FALSE. Branching to node: \"l-step-fail\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:19:02.882Z",
+          "nodeId": "l-step-fail",
+          "nodeName": "Ask Again",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:19:02.882Z",
+          "nodeId": "l-step-fail",
+          "nodeName": "Ask Again",
+          "message": "Sent message: \"Hmm, that didn't look like a valid email address. No worries, we will have a support human reach out to you directly! 👋\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:19:02.898Z",
+          "nodeId": null,
+          "nodeName": "Complete Workflow",
+          "message": "Workflow finished executing all steps successfully.",
+          "type": "success"
+        }
+      ],
+      "id": "exec-49978fee-f23f-44c0-9f01-4f0eb0b740fc",
+      "createdAt": "2026-05-22T07:09:39.874Z",
+      "updatedAt": "2026-05-22T07:19:02.898Z"
+    },
+    {
+      "workflowId": "wf-63a98aa6-086b-44f3-888c-b05f393c7ff3",
+      "status": "paused",
+      "contactId": "+1234567890",
+      "variables": {
+        "contactId": "+1234567890",
+        "contactName": "Carroll",
+        "contactTags": [
+          "Existing User"
+        ],
+        "lastMessageText": "btn-buy",
+        "inboundHistory": [
+          {
+            "role": "user",
+            "text": "show me all the existing baverages",
+            "timestamp": "2026-05-22T07:34:59.420Z"
+          },
+          {
+            "role": "user",
+            "text": "btn-buy",
+            "timestamp": "2026-05-22T07:35:15.374Z"
+          }
+        ],
+        "outboundHistory": [
+          {
+            "text": "Hello Carroll! Welcome to our beverage shop. How can I assist you today?",
+            "timestamp": "2026-05-22T07:34:59.425Z",
+            "type": "interactive",
+            "buttons": [
+              {
+                "id": "btn-buy",
+                "text": "Buy Drinks"
+              },
+              {
+                "id": "btn-refund",
+                "text": "Request Refund"
+              },
+              {
+                "id": "btn-other",
+                "text": "Something Else"
+              }
+            ]
+          },
+          {
+            "text": "Great! You can browse our delicious menu here: [Link to your menu/website]. What are you in the mood for today? Tell me what you'd like to order.",
+            "timestamp": "2026-05-22T07:35:15.377Z",
+            "type": "text"
+          }
+        ]
+      },
+      "currentNodeId": "ai-order-assist",
+      "logs": [
+        {
+          "timestamp": "2026-05-22T07:34:59.424Z",
+          "nodeId": null,
+          "nodeName": "Start Workflow",
+          "message": "Started workflow \"Beverage Shop Customer Service Workflow\" triggered by message: \"show me all the existing baverages\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:59.424Z",
+          "nodeId": "welcome-message",
+          "nodeName": "Welcome & Offer Options",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:59.425Z",
+          "nodeId": "welcome-message",
+          "nodeName": "Welcome & Offer Options",
+          "message": "Sent message: \"Hello Carroll! Welcome to our beverage shop. How can I assist you today?\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:34:59.425Z",
+          "nodeId": "welcome-message",
+          "nodeName": "Welcome & Offer Options",
+          "message": "Paused — waiting for button selection",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:35:15.374Z",
+          "nodeId": null,
+          "nodeName": "Resume Execution",
+          "message": "Resuming workflow on message: \"btn-buy\"",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:35:15.375Z",
+          "nodeId": "branch-main-options",
+          "nodeName": "Branch by Main Option",
+          "message": "Running action: condition_branch",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:35:15.375Z",
+          "nodeId": "branch-main-options",
+          "nodeName": "Branch by Main Option",
+          "message": "Condition evaluated to: TRUE. Branching to node: \"buy-intro\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:35:15.377Z",
+          "nodeId": "buy-intro",
+          "nodeName": "Introduce Buying Process",
+          "message": "Running action: send_message",
+          "type": "info"
+        },
+        {
+          "timestamp": "2026-05-22T07:35:15.377Z",
+          "nodeId": "buy-intro",
+          "nodeName": "Introduce Buying Process",
+          "message": "Sent message: \"Great! You can browse our delicious menu here: [Link to your menu/website]. What are you in the mood for today? Tell me what you'd like to order.\"",
+          "type": "success"
+        },
+        {
+          "timestamp": "2026-05-22T07:35:15.377Z",
+          "nodeId": "buy-intro",
+          "nodeName": "Introduce Buying Process",
+          "message": "Paused — waiting for user reply",
+          "type": "info"
+        }
+      ],
+      "id": "exec-db170be7-f87d-4ad9-8e07-745dc8635678",
+      "createdAt": "2026-05-22T07:34:59.420Z",
+      "updatedAt": "2026-05-22T07:35:15.377Z"
+    }
+  ]
+}
